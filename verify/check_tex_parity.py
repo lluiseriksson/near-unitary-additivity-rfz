@@ -14,7 +14,6 @@ HP_PATH = os.path.join(REPO_ROOT, "verify", "hp_results.json")
 
 
 def clean_num(cell):
-    """Strip TeX math/formatting from a numeric table cell and normalize scientific notation."""
     s = cell.strip()
     s = re.sub(r"\\times\s*10\^\{(-?\d+)\}", r"e\1", s)
     s = s.replace("$", "").replace(r"\textbf{", "").replace("}", "").strip()
@@ -22,7 +21,6 @@ def clean_num(cell):
 
 
 def extract_table_rows(tex, label):
-    """Extract data rows between \\midrule and \\bottomrule for the table with the given \\label."""
     pat = re.compile(
         r"\\begin\{table\}.*?\\label\{" + re.escape(label) + r"\}.*?\\midrule(.*?)\\bottomrule",
         re.DOTALL,
@@ -50,7 +48,6 @@ def main():
     with open(HP_PATH, "r", encoding="utf-8") as fh:
         hp = json.load(fh)
 
-    # 1. Branding, prose, and structural gates
     assert tex.count(r"\documentclass") == 1, "Multiple \\documentclass found"
     assert "Lluis Eriksson" in tex, "Missing canonical author Lluis Eriksson"
     assert "Llu\u00eds" not in tex and r"Llu\'i" not in tex, "Forbidden accented Lluis"
@@ -58,7 +55,7 @@ def main():
     assert "\u2014" not in tex and "\u2013" not in tex, "Forbidden unicode dash in main.tex"
     assert "axiom-free" not in tex.lower() and "no axioms" not in tex.lower(), "Forbidden axiom-free wording"
 
-    # 2. Parse Table 1 (tab:rfz-region) cell by cell
+    # Table 1 (tab:rfz-region): n, alpha_n, eta_max, t_max, B_diamond, gamma_req (9d), gamma_wh
     t1_rows = extract_table_rows(tex, "tab:rfz-region")
     assert len(t1_rows) == 9, f"Expected 9 rows in Table 1, got {len(t1_rows)}"
     for cells in t1_rows:
@@ -66,26 +63,23 @@ def main():
         n_str = clean_num(cells[0])
         alpha_str = clean_num(cells[1])
         eta_str = clean_num(cells[2])
-        b_diam_str = clean_num(cells[3])
-        g_req_str = clean_num(cells[4])
-        g_wh_cell = cells[5]
-        cert_cell = cells[6]
+        tmax_str = clean_num(cells[3])
+        b_diam_str = clean_num(cells[4])
+        g_req_str = clean_num(cells[5])
+        g_wh_cell = cells[6]
 
         ref = hp["rfz_region"][n_str]
         assert alpha_str == ref["alpha_n_sci"], f"Table 1 n={n_str} alpha mismatch: {alpha_str} vs {ref['alpha_n_sci']}"
         assert eta_str == ref["eta_max_sci"], f"Table 1 n={n_str} eta mismatch: {eta_str} vs {ref['eta_max_sci']}"
-        assert b_diam_str == ref["b_diamond_6d"], f"Table 1 n={n_str} B_diam mismatch: {b_diam_str} vs {ref['b_diamond_6d']}"
-        assert g_req_str == ref["gamma_req_6d"], f"Table 1 n={n_str} g_req mismatch: {g_req_str} vs {ref['gamma_req_6d']}"
+        assert tmax_str == ref["t_max_6d"], f"Table 1 n={n_str} t_max mismatch: {tmax_str} vs {ref['t_max_6d']}"
+        assert b_diam_str == ref["b_diamond_6d"], f"Table 1 n={n_str} B_diam mismatch"
+        assert g_req_str == ref["gamma_req_9d"], f"Table 1 n={n_str} g_req mismatch: {g_req_str} vs {ref['gamma_req_9d']}"
         if ref["gamma_wh_6d"] is None:
             assert "n/a" in g_wh_cell
         else:
             assert clean_num(g_wh_cell) == ref["gamma_wh_6d"], f"Table 1 n={n_str} g_wh mismatch"
-        if ref["wh_certified"]:
-            assert "Yes" in cert_cell
-        else:
-            assert cert_cell.startswith("No")
 
-    # 3. Parse Table 2 (tab:lifted-wh3) cell by cell
+    # Table 2 (tab:lifted-wh3)
     t2_rows = extract_table_rows(tex, "tab:lifted-wh3")
     assert len(t2_rows) == 9, f"Expected 9 rows in Table 2, got {len(t2_rows)}"
     for cells in t2_rows:
@@ -93,30 +87,23 @@ def main():
         n_str = clean_num(cells[0])
         k_val = int(clean_num(cells[1]))
         r_val = int(clean_num(cells[2]))
-        s1_5 = clean_num(cells[3])
-        s2_5 = clean_num(cells[4])
-        rat_5 = clean_num(cells[5])
-        s1_inf = clean_num(cells[6])
-        s2_inf = clean_num(cells[7])
-        rat_inf = clean_num(cells[8])
-
         ref5 = hp["wh3_counterexample"]["lifted_q5"][n_str]
         refi = hp["wh3_counterexample"]["lifted_qinf"][n_str]
         assert k_val == ref5["k"] and r_val == ref5["r"]
-        assert s1_5 == ref5["S1_map_6d"], f"Table 2 n={n_str} q=5 S1 mismatch"
-        assert s2_5 == ref5["S2_map_6d"], f"Table 2 n={n_str} q=5 S2 mismatch"
-        assert rat_5 == ref5["ratio_6d"], f"Table 2 n={n_str} q=5 ratio mismatch"
-        assert s1_inf == refi["S1_map_6d"], f"Table 2 n={n_str} q=inf S1 mismatch"
-        assert s2_inf == refi["S2_map_6d"], f"Table 2 n={n_str} q=inf S2 mismatch"
-        assert rat_inf == refi["ratio_6d"], f"Table 2 n={n_str} q=inf ratio mismatch"
+        assert clean_num(cells[3]) == ref5["S1_map_6d"]
+        assert clean_num(cells[4]) == ref5["S2_map_6d"]
+        assert clean_num(cells[5]) == ref5["ratio_6d"]
+        assert clean_num(cells[6]) == refi["S1_map_6d"]
+        assert clean_num(cells[7]) == refi["S2_map_6d"]
+        assert clean_num(cells[8]) == refi["ratio_6d"]
 
-    # 4. Key inline constants parity against verified_constants.json & hp_results.json
+    # Inline constants
     assert hp["wh3_counterexample"]["q_star_6d"] in tex
     assert hp["wh3_counterexample"]["deltas"]["5"]["delta_q_6d"] in tex
     assert hp["wh3_counterexample"]["deltas"]["inf"]["delta_q_6d"] in tex
-    assert str(vc["rfz_region_thresholds"]["n_gamma1_exact"]) in tex
-    assert str(vc["rfz_region_thresholds"]["n_wh_exact_Rn"]) in tex
-    assert str(vc["rfz_region_thresholds"]["n_dephasing_exact"]) in tex
+    assert str(vc["theorem3_rfz"]["n_gamma1_criterion"]) in tex
+    assert str(vc["theorem3_rfz"]["n_wh_criterion"]) in tex
+    assert str(vc["theorem3_rfz"]["n_dephasing_criterion"]) in tex
     assert "86/81" in tex and "4/3" in tex
 
     print(f"TABLE1_CELLS_VERIFIED={len(t1_rows) * 7}")

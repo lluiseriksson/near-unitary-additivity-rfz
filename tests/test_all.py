@@ -51,11 +51,11 @@ def test_ast_zero_float_and_ledger_consistency():
     with open(os.path.join(VERIFY_DIR, "hp_results.json"), encoding="utf-8") as fh:
         hp = json.load(fh)
     assert vc["ast_zero_float"] == [0, 0, 0]
-    assert vc["rfz_region_thresholds"]["n_gamma1_exact"] == 512
-    assert vc["rfz_region_thresholds"]["n_wh_exact_Rn"] == 514
-    assert vc["rfz_region_thresholds"]["n_dephasing_exact"] == 2048
-    assert hp["rfz_region"]["513"]["wh_certified"] is False
-    assert hp["rfz_region"]["514"]["wh_certified"] is True
+    assert vc["theorem3_rfz"]["n_gamma1_criterion"] == 512
+    assert vc["theorem3_rfz"]["n_wh_criterion"] == 514
+    assert vc["theorem3_rfz"]["n_dephasing_criterion"] == 2048
+    assert hp["rfz_region"]["513"]["wh_criterion"] is False
+    assert hp["rfz_region"]["514"]["wh_criterion"] is True
 
 
 def test_negative_control_gamma_zero_rigidity_witness():
@@ -329,3 +329,113 @@ def test_theorem4_explicit_matrix_choi_spectra_n6_n7():
         assert abs(tr_j1_num - tr_j1_exact) < 1e-14
         assert abs(tr_j2_num - tr_j2_exact) < 1e-14
         assert tr_j1_num < tr_j2_num
+
+
+def test_theorem3_unconditional_zero_gap_n5_complementary_t_le_1_7():
+    """Verify Theorem 3(a) complementary-channel t <= 1/7 bound on the prime-dimension
+    n = 5 zero-gap channel Phi(X) = V(PXP tensor I_2/2)V^dag + Tr((I-P)X) I_5/5
+    (nu_2 = 1/2 < 1, gamma = 0) paired with near-unitary Psi having t <= 1/7.
+    """
+    rng = np.random.default_rng(20261218)
+    K_phi = []
+    for e in range(2):
+        K = np.zeros((5, 5), dtype=complex)
+        K[0 + e, 0] = 1.0 / np.sqrt(2.0)
+        K[2 + e, 1] = 1.0 / np.sqrt(2.0)
+        K_phi.append(K)
+    for inp in [2, 3, 4]:
+        for outp in range(5):
+            K = np.zeros((5, 5), dtype=complex)
+            K[outp, inp] = 1.0 / np.sqrt(5.0)
+            K_phi.append(K)
+    assert np.allclose(sum(K.conj().T @ K for K in K_phi), np.eye(5))
+
+    def comp_out(K_list, Y):
+        r = len(K_list)
+        M = np.zeros((r, r), dtype=complex)
+        for j in range(r):
+            for k in range(r):
+                M[j, k] = np.trace(K_list[j] @ Y @ K_list[k].conj().T)
+        return M
+
+    nu_phi = 0.5
+    for _ in range(15):
+        Z = rng.normal(size=(5, 5)) + 1j * rng.normal(size=(5, 5))
+        U, _ = np.linalg.qr(Z)
+        noise = _random_kraus_channel(rng, 5, 5, 2)
+        p = 0.025  # t = 5 * 0.025 = 0.125 < 1/7
+        K_psi = [np.sqrt(1.0 - p) * U] + [np.sqrt(p) * Kn for Kn in noise]
+        t = float(np.real(np.trace(np.eye(5) - K_psi[0].conj().T @ K_psi[0])))
+        assert t <= 1.0 / 7.0
+        psi = rng.normal(size=(5, 5)) + 1j * rng.normal(size=(5, 5))
+        psi /= np.linalg.norm(psi, "fro")
+        rho = psi @ psi.conj().T
+        sig = psi.T @ psi.conj()
+        a = comp_out(K_phi, rho)
+        b = comp_out(K_psi, sig)
+        alpha = max(0.0, nu_phi - float(np.real(np.trace(a @ a))))
+        out = np.zeros((25, 25), dtype=complex)
+        for Ka in K_phi:
+            for Kb in K_psi:
+                v = (Ka @ psi @ Kb.T).reshape(-1, 1)
+                out += v @ v.conj().T
+        pur_ab = float(np.real(np.trace(out @ out)))
+        pur_b = float(np.real(np.trace(b @ b)))
+        assert pur_ab <= nu_phi * pur_b + (7.0 * t - 1.0) * alpha + 1e-10
+
+
+def test_theorem4_wh3_global_optimization_q5_and_qinf():
+    """Verify that across 200 random entangled pure states on C^3 tensor C^3,
+    (Phi_WH^(3) tensor Phi_WH^(3))(|chi><chi|) never exceeds 43/10368 (q=5) or 1/3 (q=inf).
+    """
+    rng = np.random.default_rng(7772026)
+
+    def apply_wh3(X):
+        return 0.5 * (np.trace(X) * np.eye(3, dtype=complex) - X.T)
+
+    max_m5 = 0.0
+    max_inf = 0.0
+    for _ in range(200):
+        psi = rng.normal(size=(3, 3)) + 1j * rng.normal(size=(3, 3))
+        psi /= np.linalg.norm(psi, "fro")
+        out = np.zeros((9, 9), dtype=complex)
+        for a in range(3):
+            for b in range(3):
+                Eab = np.zeros((3, 3), dtype=complex)
+                Eab[a, b] = 1.0
+                Bab = np.outer(psi[a, :], psi[b, :].conj())
+                out += np.kron(apply_wh3(Eab), apply_wh3(Bab))
+        ev = np.linalg.eigvalsh(out)
+        max_m5 = max(max_m5, float(np.sum(np.maximum(ev, 0.0) ** 5)))
+        max_inf = max(max_inf, float(ev[-1]))
+    assert max_m5 <= float(Fraction(43, 10368)) + 1e-12
+    assert max_inf <= float(Fraction(1, 3)) + 1e-12
+
+
+def test_theorem4_rectangular_to_square_embedding():
+    """Verify the rectangular-to-square channel embedding preserves CPTP and S_2^min."""
+    rng = np.random.default_rng(9991)
+    # Rectangular channel Lambda: M_2 -> M_3
+    K_rect = _random_kraus_channel(rng, d_in=2, d_out=3, rank=2)
+    # Embed into d = 3 square channel hat_Lambda(X) = Lambda(V^dag X V) + Tr((I-VV^dag)X) I_3/3
+    V = np.zeros((3, 2), dtype=complex)
+    V[0, 0] = 1.0
+    V[1, 1] = 1.0
+    K_sq = [K @ V.conj().T for K in K_rect]
+    for outp in range(3):
+        Kp = np.zeros((3, 3), dtype=complex)
+        Kp[outp, 2] = 1.0 / np.sqrt(3.0)
+        K_sq.append(Kp)
+    assert np.allclose(sum(K.conj().T @ K for K in K_sq), np.eye(3))
+    # Verify any pure input on C^3 has purity <= nu_2(Lambda)
+    nu2_rect = 0.0
+    for _ in range(300):
+        u = rng.normal(size=2) + 1j * rng.normal(size=2)
+        u /= np.linalg.norm(u)
+        s = _apply_channel(K_rect, np.outer(u, u.conj()))
+        nu2_rect = max(nu2_rect, float(np.real(np.trace(s @ s))))
+    for _ in range(100):
+        w = rng.normal(size=3) + 1j * rng.normal(size=3)
+        w /= np.linalg.norm(w)
+        s = _apply_channel(K_sq, np.outer(w, w.conj()))
+        assert float(np.real(np.trace(s @ s))) <= nu2_rect + 1e-3

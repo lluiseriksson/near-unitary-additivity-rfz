@@ -56,6 +56,6 @@ jobs:
               txt = fh.read()
           for bad in ["sorryAx", "Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler"]:
               assert bad not in txt, f"Disallowed axiom found: {bad}"
-          assert txt.count("NearUnitaryRFZ.") == 27, f"Expected 27 audited theorems, got {txt.count('NearUnitaryRFZ.')}"
+          assert txt.count("NearUnitaryRFZ.") == 32, f"Expected 32 audited theorems, got {txt.count('NearUnitaryRFZ.')}"
           print("LEAN_AXIOM_AUDIT_PASS")
           PY

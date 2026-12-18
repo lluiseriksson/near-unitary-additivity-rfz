@@ -27,3 +27,8 @@ import NearUnitaryRFZ
 #print axioms NearUnitaryRFZ.thm4_wh3_qinf_violation
 #print axioms NearUnitaryRFZ.thm4_lifted_q5_strict_separation
 #print axioms NearUnitaryRFZ.thm4_lifted_q5_equal_k1
+#print axioms NearUnitaryRFZ.thm3_comp_cancellation
+#print axioms NearUnitaryRFZ.thm3_rfz_unconditional_all_n_ge_2
+#print axioms NearUnitaryRFZ.thm3_wedge_concavity_num
+#print axioms NearUnitaryRFZ.thm4_wh3_q5_max_poly
+#print axioms NearUnitaryRFZ.thm4_wh3_qinf_eigenvalue_bound
