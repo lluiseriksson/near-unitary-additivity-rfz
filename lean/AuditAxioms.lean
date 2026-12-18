@@ -1,0 +1,29 @@
+import NearUnitaryRFZ
+
+#print axioms NearUnitaryRFZ.thm1_qubit_qutrit_rigidity
+#print axioms NearUnitaryRFZ.thm1_dephasing_product_bound
+#print axioms NearUnitaryRFZ.thm1_wh_gap_ge_half
+#print axioms NearUnitaryRFZ.thm2_case1_ent_lb
+#print axioms NearUnitaryRFZ.thm2_case1_one_minus_p1_sq
+#print axioms NearUnitaryRFZ.thm2_case1_R1_sq_identity
+#print axioms NearUnitaryRFZ.thm2_case1_amgm_sq
+#print axioms NearUnitaryRFZ.thm2_case1_delta1_coeff
+#print axioms NearUnitaryRFZ.thm2_case1_delta_coeff
+#print axioms NearUnitaryRFZ.thm2_case1_delta_coeff_exact
+#print axioms NearUnitaryRFZ.thm2_case2_margin
+#print axioms NearUnitaryRFZ.thm3_choi_upper_branch
+#print axioms NearUnitaryRFZ.thm3_rfz_Rn_equivalence
+#print axioms NearUnitaryRFZ.thm3_eta_star_le_eta_max
+#print axioms NearUnitaryRFZ.thm3_universal_512_identity
+#print axioms NearUnitaryRFZ.thm3_quad_mono
+#print axioms NearUnitaryRFZ.thm3_gamma1_all_n_ge_512
+#print axioms NearUnitaryRFZ.thm3_gamma1_sharp_511_fails
+#print axioms NearUnitaryRFZ.thm3_dephasing_all_n_ge_2048
+#print axioms NearUnitaryRFZ.thm3_dephasing_sharp_2047_fails
+#print axioms NearUnitaryRFZ.thm3_wh_all_n_ge_514
+#print axioms NearUnitaryRFZ.thm3_wh_sharp_513_fails
+#print axioms NearUnitaryRFZ.thm4_wh3_q5_violation
+#print axioms NearUnitaryRFZ.thm4_wh3_q4_no_violation
+#print axioms NearUnitaryRFZ.thm4_wh3_qinf_violation
+#print axioms NearUnitaryRFZ.thm4_lifted_q5_strict_separation
+#print axioms NearUnitaryRFZ.thm4_lifted_q5_equal_k1
